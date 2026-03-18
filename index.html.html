@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>스마트 발표자 추첨</title>
+    <style>
+        body {
+            font-family: 'Pretendard', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f8f9fa;
+        }
+        .container {
+            text-align: center;
+            background: white;
+            padding: 2.5rem;
+            border-radius: 24px;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.08);
+            width: 380px;
+        }
+        h1 { color: #2d3436; margin-bottom: 0.5rem; font-size: 1.8rem; }
+        
+        /* 설정 영역 스타일 */
+        .settings {
+            background: #f1f3f5;
+            padding: 10px;
+            border-radius: 12px;
+            margin-bottom: 1.5rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+        .settings input {
+            width: 60px;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 1rem;
+        }
+        .settings button {
+            width: auto;
+            padding: 8px 15px;
+            font-size: 0.9rem;
+            background-color: #636e72;
+        }
+
+        #status { color: #636e72; margin-bottom: 1rem; font-size: 0.9rem; font-weight: bold; }
+        
+        #number-display {
+            font-size: 7rem;
+            font-weight: 800;
+            color: #0984e3;
+            margin: 1rem 0;
+            height: 140px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .main-btn {
+            width: 100%;
+            padding: 1.2rem;
+            font-size: 1.3rem;
+            font-weight: bold;
+            background-color: #0984e3;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.2s;
+        }
+        .main-btn:hover { background-color: #074b83; }
+        .main-btn:active { transform: scale(0.97); }
+        .main-btn:disabled { background-color: #b2bec3; cursor: not-allowed; }
+
+        .history {
+            margin-top: 1.5rem;
+            font-size: 0.85rem;
+            color: #b2bec3;
+            max-height: 80px;
+            overflow-y: auto;
+            word-break: break-all;
+            border-top: 1px solid #eee;
+            padding-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>발표자 추첨</h1>
+    
+    <div class="settings">
+        <span>총 인원:</span>
+        <input type="number" id="max-input" value="25" min="1" max="100">
+        <button onclick="updateSettings()">설정</button>
+    </div>
+
+    <div id="status">남은 인원: 25명</div>
+    <div id="number-display">?</div>
+    <button id="pick-btn" class="main-btn" onclick="pickNumber()">번호 뽑기</button>
+    <div class="history" id="history-box">뽑힌 번호: 없음</div>
+</div>
+
+<script>
+    let maxNumber = 25;
+    let totalNumbers = [];
+    let availableNumbers = [];
+    let pickedHistory = [];
+
+    const display = document.getElementById('number-display');
+    const statusText = document.getElementById('status');
+    const historyBox = document.getElementById('history-box');
+    const btn = document.getElementById('pick-btn');
+    const maxInput = document.getElementById('max-input');
+
+    // 초기 실행
+    init(25);
+
+    function init(num) {
+        maxNumber = parseInt(num);
+        totalNumbers = Array.from({length: maxNumber}, (_, i) => i + 1);
+        resetGame();
+    }
+
+    function updateSettings() {
+        const val = parseInt(maxInput.value);
+        if (val > 0) {
+            if(confirm(`${val}명으로 초기화할까요?`)) {
+                init(val);
+            }
+        } else {
+            alert("1 이상의 숫자를 입력해주세요.");
+        }
+    }
+
+    function pickNumber() {
+        if (availableNumbers.length === 0) return;
+
+        btn.disabled = true;
+        let count = 0;
+        
+        const interval = setInterval(() => {
+            display.innerText = Math.floor(Math.random() * maxNumber) + 1;
+            count++;
+            
+            if (count > 12) {
+                clearInterval(interval);
+                finalizeSelection();
+            }
+        }, 40);
+    }
+
+    function finalizeSelection() {
+        const randomIndex = Math.floor(Math.random() * availableNumbers.length);
+        const selectedNumber = availableNumbers.splice(randomIndex, 1)[0];
+        
+        display.innerText = selectedNumber;
+        pickedHistory.push(selectedNumber);
+        
+        statusText.innerText = `남은 인원: ${availableNumbers.length}명 / 총 ${maxNumber}명`;
+        historyBox.innerText = `뽑힌 번호: ${pickedHistory.join(', ')}`;
+        btn.disabled = false;
+
+        if (availableNumbers.length === 0) {
+            setTimeout(() => {
+                alert("🎉 모든 학생이 발표했습니다! 사이클이 완료되어 자동으로 초기화합니다.");
+                resetGame();
+            }, 500);
+        }
+    }
+
+    function resetGame() {
+        availableNumbers = [...totalNumbers];
+        pickedHistory = [];
+        display.innerText = "?";
+        statusText.innerText = `남은 인원: ${maxNumber}명 / 총 ${maxNumber}명`;
+        historyBox.innerText = "뽑힌 번호: 없음";
+    }
+</script>
+
+</body>
+</html>
